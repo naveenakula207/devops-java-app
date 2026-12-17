@@ -1,6 +1,6 @@
 pipeline {
     agent any
-    
+
     triggers {
         pollSCM('H/5 * * * *')
     }
@@ -10,6 +10,7 @@ pipeline {
             steps {
                 sh 'java -version'
                 sh 'mvn -version'
+                sh 'docker --version'
             }
         }
 
@@ -22,6 +23,30 @@ pipeline {
         stage('Verify JAR') {
             steps {
                 sh 'ls -lh target/*.jar'
+                sh 'java -jar target/devops-java-app-1.0-SNAPSHOT.jar'
+            }
+        }
+
+        stage('Build Docker Image') {
+            steps {
+                sh 'docker build -t devops-java-app:1.0 .'
+            }
+        }
+
+        stage('Test Docker Container') {
+            steps {
+                script {
+                    def output = sh(
+                        script: 'docker run --rm devops-java-app:1.0',
+                        returnStdout: true
+                    ).trim()
+
+                    echo "Container output: ${output}"
+
+                    if (output != 'Hello World!') {
+                        error 'Docker container verification failed!'
+                    }
+                }
             }
         }
     }
@@ -29,11 +54,11 @@ pipeline {
     post {
         success {
             archiveArtifacts artifacts: 'target/*.jar', fingerprint: true
-            echo 'Maven build completed successfully!'
+            echo 'Maven and Docker pipeline completed successfully!'
         }
 
         failure {
-            echo 'Maven build failed!'
+            echo 'Jenkins pipeline failed!'
         }
     }
 }
