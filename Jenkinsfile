@@ -33,6 +33,16 @@ pipeline {
             }
         }
 
+stage('SonarQube Analysis') {
+    steps {
+        withSonarQubeEnv('SonarQube') {
+            sh '''
+                mvn org.sonarsource.scanner.maven:sonar-maven-plugin:sonar \
+                    -Dsonar.projectKey=devops-java-app
+            '''
+        }
+    }
+}
         stage('Test Docker Container') {
             steps {
                 script {
